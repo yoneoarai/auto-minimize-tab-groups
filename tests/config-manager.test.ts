@@ -551,6 +551,18 @@ describe('ConfigManager', () => {
       expect(configManager.getConfig().reorganizeOnRuleChange).toBe(false);
     });
 
+    it('defaults keepNewTabsInGroup to true and persists updates', async () => {
+      expect(configManager.getConfig().keepNewTabsInGroup).toBe(true);
+
+      await configManager.setKeepNewTabsInGroup(false);
+      expect(configManager.getConfig().keepNewTabsInGroup).toBe(false);
+      expect(mockAdapter.storage[STORAGE_KEYS.CONFIG].keepNewTabsInGroup).toBe(false);
+
+      const reloaded = new ConfigManager(mockAdapter);
+      const loaded = await reloaded.loadConfig();
+      expect(loaded.keepNewTabsInGroup).toBe(false);
+    });
+
     it('imports config from JSON string', async () => {
       const json = JSON.stringify({
         enabled: false,
@@ -661,6 +673,13 @@ describe('ConfigManager', () => {
         expect(rules[0].order).toBe(0);
         expect(rules[1].id).toBe(r1.id);
         expect(rules[1].order).toBe(1);
+
+        // Disable and re-enable Catch-All: orders must remain sequential without duplicates
+        await configManager.setUnmatchedBehavior('leave-ungrouped');
+        await configManager.setUnmatchedBehavior('general-group');
+        rules = configManager.getRules();
+        expect(rules.map((r) => r.order)).toEqual([0, 1]);
+        expect(rules[0].id).toBe('catch-all-fallback');
       });
     });
   });

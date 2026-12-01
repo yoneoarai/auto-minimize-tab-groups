@@ -12,6 +12,7 @@ export interface BrowserTab {
   url?: string;
   pendingUrl?: string;
   pinned?: boolean;
+  status?: string;
 }
 
 export interface BrowserTabGroup {

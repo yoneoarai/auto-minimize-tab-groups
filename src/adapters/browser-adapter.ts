@@ -69,7 +69,12 @@ export class BrowserAdapter implements IBrowserAdapter {
     });
   }
 
-  public async queryTabs(queryInfo: { windowId?: number; groupId?: number; active?: boolean }): Promise<BrowserTab[]> {
+  public async queryTabs(queryInfo: {
+    windowId?: number;
+    groupId?: number;
+    active?: boolean;
+    lastFocusedWindow?: boolean;
+  }): Promise<BrowserTab[]> {
     const tabsApi = this.ensureApi('tabs');
     const res = tabsApi.query(queryInfo);
     if (res && typeof res.then === 'function') {

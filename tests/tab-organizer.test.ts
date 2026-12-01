@@ -327,4 +327,311 @@ describe('TabOrganizer', () => {
       expect(tab201After.index).toBe(1);
     });
   });
+
+  describe('Anti-thrash during tab loading & redirects', () => {
+    it('does not move an about:blank loading tab in an existing group into General', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+
+      // Existing GitHub group
+      mockAdapter.groups.set(10, {
+        id: 10,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const groupSpy = jest.spyOn(mockAdapter, 'groupTabs');
+
+      // Link opened in GitHub group starts at about:blank while loading
+      const newTab = {
+        id: 301,
+        windowId: 1,
+        groupId: 10,
+        openerTabId: 1,
+        url: 'about:blank',
+        status: 'loading',
+        active: false,
+      };
+      mockAdapter.tabs.set(301, newTab);
+      await organizer.handleTabCreated(newTab);
+
+      expect((await mockAdapter.getTab(301)).groupId).toBe(10);
+      expect(groupSpy).not.toHaveBeenCalled();
+
+      // Target URL commits (still matches GitHub)
+      const loadedTab = { ...newTab, url: 'https://github.com/org/repo', status: 'loading' };
+      mockAdapter.tabs.set(301, loadedTab);
+      await organizer.handleTabUpdated(301, { url: 'https://github.com/org/repo' }, loadedTab);
+
+      // Zero group moves occurred at any point
+      expect((await mockAdapter.getTab(301)).groupId).toBe(10);
+      expect(groupSpy).not.toHaveBeenCalled();
+    });
+
+    it('prefers pendingUrl over about:blank when tab is created', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+      mockAdapter.groups.set(10, {
+        id: 10,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const groupSpy = jest.spyOn(mockAdapter, 'groupTabs');
+      const tab = {
+        id: 302,
+        windowId: 1,
+        groupId: 10,
+        url: 'about:blank',
+        pendingUrl: 'https://github.com/myorg/project',
+        status: 'loading',
+        active: false,
+      };
+      mockAdapter.tabs.set(302, tab);
+      await organizer.handleTabCreated(tab);
+
+      expect((await mockAdapter.getTab(302)).groupId).toBe(10);
+      expect(groupSpy).not.toHaveBeenCalled();
+    });
+
+    it('defers catch-all fallback while loading so redirects into a matching rule cause zero thrash', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+      mockAdapter.groups.set(10, {
+        id: 10,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const groupSpy = jest.spyOn(mockAdapter, 'groupTabs');
+
+      // Tab opens in GitHub group via an intermediate redirect URL while loading
+      const redirectingTab = {
+        id: 303,
+        windowId: 1,
+        groupId: 10,
+        url: 'https://t.co/some-short-link',
+        status: 'loading',
+        active: false,
+      };
+      mockAdapter.tabs.set(303, redirectingTab);
+      await organizer.handleTabCreated(redirectingTab);
+
+      // Must NOT have been yanked into General while loading
+      expect((await mockAdapter.getTab(303)).groupId).toBe(10);
+      expect(groupSpy).not.toHaveBeenCalled();
+
+      // Redirect finishes at github.com -> stays in GitHub group with zero moves
+      const finalTab = {
+        ...redirectingTab,
+        url: 'https://github.com/final/repo',
+        status: 'complete',
+      };
+      mockAdapter.tabs.set(303, finalTab);
+      await organizer.handleTabUpdated(303, { url: 'https://github.com/final/repo' }, finalTab);
+
+      expect((await mockAdapter.getTab(303)).groupId).toBe(10);
+      expect(groupSpy).not.toHaveBeenCalled();
+    });
+
+    it('moves a genuinely unmatched loading tab into General once loading completes', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+      mockAdapter.groups.set(10, {
+        id: 10,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const loadingTab = {
+        id: 304,
+        windowId: 1,
+        groupId: 10,
+        url: 'https://random-unmatched-blog.example/post',
+        status: 'loading',
+        active: false,
+      };
+      mockAdapter.tabs.set(304, loadingTab);
+      await organizer.handleTabCreated(loadingTab);
+
+      // Deferred while loading
+      expect((await mockAdapter.getTab(304)).groupId).toBe(10);
+
+      // Load completes -> moves cleanly once to General
+      const completedTab = { ...loadingTab, status: 'complete' };
+      mockAdapter.tabs.set(304, completedTab);
+      await organizer.handleTabUpdated(304, { status: 'complete' }, completedTab);
+
+      const resultTab = await mockAdapter.getTab(304);
+      expect(resultTab.groupId).not.toBe(10);
+      const group = await mockAdapter.getTabGroup(resultTab.groupId!);
+      expect(group.title).toBe('General');
+    });
+
+    it('moves a slow-loading unmatched tab into General after settle delay even without complete event', async () => {
+      jest.useFakeTimers();
+      try {
+        await configManager.setUnmatchedBehavior('general-group');
+        mockAdapter.groups.set(10, {
+          id: 10,
+          windowId: 1,
+          title: 'GitHub',
+          color: 'blue',
+          collapsed: false,
+        });
+
+        const slowTab = {
+          id: 305,
+          windowId: 1,
+          groupId: 10,
+          url: 'https://slow-streaming-site.example/live',
+          status: 'loading',
+          active: false,
+        };
+        mockAdapter.tabs.set(305, slowTab);
+        await organizer.handleTabCreated(slowTab);
+        expect((await mockAdapter.getTab(305)).groupId).toBe(10);
+
+        await jest.advanceTimersByTimeAsync(1600);
+
+        const resultTab = await mockAdapter.getTab(305);
+        expect(resultTab.groupId).not.toBe(10);
+        const group = await mockAdapter.getTabGroup(resultTab.groupId!);
+        expect(group.title).toBe('General');
+      } finally {
+        organizer.dispose();
+        jest.useRealTimers();
+      }
+    });
+
+    it('serializes concurrent tab grouping to avoid creating duplicate groups', async () => {
+      const tabA = { id: 310, windowId: 1, url: 'https://github.com/a', active: false };
+      const tabB = { id: 311, windowId: 1, url: 'https://github.com/b', active: false };
+      mockAdapter.tabs.set(310, tabA);
+      mockAdapter.tabs.set(311, tabB);
+
+      await Promise.all([organizer.organizeTab(tabA), organizer.organizeTab(tabB)]);
+
+      const a = await mockAdapter.getTab(310);
+      const b = await mockAdapter.getTab(311);
+      expect(a.groupId).toBeDefined();
+      expect(a.groupId).toBe(b.groupId);
+
+      const groups = await mockAdapter.queryTabGroups({ windowId: 1 });
+      expect(groups.filter((g) => g.title === 'GitHub')).toHaveLength(1);
+    });
+  });
+
+  describe('Keep new empty tabs in group option', () => {
+    it('keeps new empty tabs (chrome://newtab and about:newtab) in their creation group when enabled (default)', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+      expect(configManager.getConfig().keepNewTabsInGroup).toBe(true);
+
+      mockAdapter.groups.set(20, {
+        id: 20,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const chromeNewTab = { id: 401, windowId: 1, groupId: 20, url: 'chrome://newtab/', active: true };
+      const firefoxNewTab = { id: 402, windowId: 1, groupId: 20, url: 'about:newtab', active: true };
+      mockAdapter.tabs.set(401, chromeNewTab);
+      mockAdapter.tabs.set(402, firefoxNewTab);
+
+      await organizer.handleTabCreated(chromeNewTab);
+      await organizer.handleTabCreated(firefoxNewTab);
+
+      expect((await mockAdapter.getTab(401)).groupId).toBe(20);
+      expect((await mockAdapter.getTab(402)).groupId).toBe(20);
+
+      // Once user navigates the new tab to Google, it moves into the Google group
+      const navigatedTab = { ...firefoxNewTab, url: 'https://google.com/search?q=tabbi' };
+      mockAdapter.tabs.set(402, navigatedTab);
+      await organizer.handleTabUpdated(402, { url: 'https://google.com/search?q=tabbi' }, navigatedTab);
+
+      const updated = await mockAdapter.getTab(402);
+      expect(updated.groupId).not.toBe(20);
+      const group = await mockAdapter.getTabGroup(updated.groupId!);
+      expect(group.title).toBe('Google');
+    });
+
+    it('moves new empty tabs to General when keepNewTabsInGroup is false and Catch-All is enabled', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+      await configManager.setKeepNewTabsInGroup(false);
+
+      mockAdapter.groups.set(20, {
+        id: 20,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const firefoxNewTab = { id: 403, windowId: 1, groupId: 20, url: 'about:newtab', active: true };
+      mockAdapter.tabs.set(403, firefoxNewTab);
+
+      await organizer.handleTabCreated(firefoxNewTab);
+
+      const updated = await mockAdapter.getTab(403);
+      expect(updated.groupId).not.toBe(20);
+      const group = await mockAdapter.getTabGroup(updated.groupId!);
+      expect(group.title).toBe('General');
+    });
+
+    it('ungroups new empty tabs without setting manualOverride when keepNewTabsInGroup is false and Catch-All is off', async () => {
+      await configManager.setUnmatchedBehavior('leave-ungrouped');
+      await configManager.setKeepNewTabsInGroup(false);
+
+      mockAdapter.groups.set(20, {
+        id: 20,
+        windowId: 1,
+        title: 'GitHub',
+        color: 'blue',
+        collapsed: false,
+      });
+
+      const chromeNewTab = { id: 404, windowId: 1, groupId: 20, url: 'chrome://newtab/', active: true };
+      mockAdapter.tabs.set(404, chromeNewTab);
+
+      await organizer.handleTabCreated(chromeNewTab);
+      expect((await mockAdapter.getTab(404)).groupId).toBe(-1);
+
+      // Browser fires groupId: -1 update for our programmatic ungroup -> must NOT set manualOverride
+      const ungroupedTab = { ...chromeNewTab, groupId: -1 };
+      await organizer.handleTabUpdated(404, { groupId: -1 }, ungroupedTab);
+      expect(organizer.getManualOverrides().has(404)).toBe(false);
+
+      // Navigating to Google still auto-groups it cleanly
+      const navigatedTab = { ...ungroupedTab, url: 'https://google.com' };
+      mockAdapter.tabs.set(404, navigatedTab);
+      await organizer.handleTabUpdated(404, { url: 'https://google.com' }, navigatedTab);
+
+      const group = await mockAdapter.getTabGroup((await mockAdapter.getTab(404)).groupId!);
+      expect(group.title).toBe('Google');
+    });
+
+    it('always ignores non-new-tab internal browser URLs even when Catch-All is enabled and keepNewTabsInGroup is false', async () => {
+      await configManager.setUnmatchedBehavior('general-group');
+      await configManager.setKeepNewTabsInGroup(false);
+
+      const internalTabs = [
+        { id: 410, windowId: 1, url: 'about:config', active: false },
+        { id: 411, windowId: 1, url: 'about:preferences', active: false },
+        { id: 412, windowId: 1, url: 'chrome://settings', active: false },
+        { id: 413, windowId: 1, url: 'moz-extension://abc-123/options.html', active: false },
+      ];
+
+      for (const tab of internalTabs) {
+        mockAdapter.tabs.set(tab.id, tab);
+        await organizer.organizeTab(tab);
+        expect((await mockAdapter.getTab(tab.id)).groupId ?? -1).toBe(-1);
+      }
+    });
+  });
 });

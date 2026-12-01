@@ -13,6 +13,17 @@
         --bg: #ffffff;
         --bg-subtle: #f8f9fa;
         --border: #dadce0;
+        --switch-track: #ccc;
+        --switch-knob: #ffffff;
+        --btn-bg: #1a73e8;
+        --btn-text: #ffffff;
+        --btn-border: transparent;
+        --btn-hover: #1557b0;
+        --paused-bg: #fef08a;
+        --paused-text: #854d0e;
+        --paused-border: transparent;
+        --off-bg: #e8eaed;
+        --off-text: #5f6368;
       }
 
       @media (prefers-color-scheme: dark) {
@@ -24,26 +35,17 @@
           --bg: #202124;
           --bg-subtle: #292a2d;
           --border: #3c4043;
-        }
-
-        .btn {
-          background-color: #292a2d !important;
-          color: #8ab4f8 !important;
-          border-color: #3c4043 !important;
-        }
-
-        .btn:hover {
-          background-color: #35363a !important;
-        }
-
-        .slider {
-          background-color: #5f6368 !important;
-        }
-
-        .paused-badge {
-          background-color: #3c4043 !important;
-          color: #fdd663 !important;
-          border-color: #f9ab00 !important;
+          --switch-track: #5f6368;
+          --switch-knob: #202124;
+          --btn-bg: #292a2d;
+          --btn-text: #8ab4f8;
+          --btn-border: #3c4043;
+          --btn-hover: #35363a;
+          --paused-bg: #3c4043;
+          --paused-text: #fdd663;
+          --paused-border: #f9ab00;
+          --off-bg: #3c4043;
+          --off-text: #9aa0a6;
         }
       }
 
@@ -108,7 +110,7 @@
         position: absolute;
         cursor: pointer;
         top: 0; left: 0; right: 0; bottom: 0;
-        background-color: #ccc;
+        background-color: var(--switch-track);
         transition: .2s;
         border-radius: 20px;
       }
@@ -120,13 +122,18 @@
         width: 14px;
         left: 3px;
         bottom: 3px;
-        background-color: white;
+        background-color: var(--switch-knob);
         transition: .2s;
         border-radius: 50%;
       }
 
       input:checked + .slider {
         background-color: var(--primary);
+      }
+
+      input:focus-visible + .slider {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
       }
 
       input:checked + .slider:before {
@@ -194,18 +201,28 @@
         pointer-events: none;
       }
 
-      .paused-badge {
+      .paused-badge,
+      .off-badge {
         display: inline-block;
         font-size: 10px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        background: #fef08a;
-        color: #854d0e;
         padding: 1px 6px;
         border-radius: 4px;
         margin-left: 6px;
         vertical-align: middle;
+      }
+
+      .paused-badge {
+        background: var(--paused-bg);
+        color: var(--paused-text);
+        border: 1px solid var(--paused-border);
+      }
+
+      .off-badge {
+        background: var(--off-bg);
+        color: var(--off-text);
       }
 
       .btn {
@@ -215,9 +232,9 @@
         gap: 6px;
         width: 100%;
         padding: 9px 12px;
-        background-color: var(--primary);
-        color: white;
-        border: none;
+        background-color: var(--btn-bg);
+        color: var(--btn-text);
+        border: 1px solid var(--btn-border);
         border-radius: 4px;
         font-size: 13px;
         font-weight: 500;
@@ -226,7 +243,7 @@
       }
 
       .btn:hover {
-        background-color: var(--primary-hover);
+        background-color: var(--btn-hover);
       }
     </style>
   </head>

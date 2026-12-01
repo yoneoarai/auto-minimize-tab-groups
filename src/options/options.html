@@ -8,14 +8,40 @@
     :root {
       --primary-color: #1a73e8;
       --primary-hover: #1557b0;
+      --primary-text: #ffffff;
       --bg-color: #f8f9fa;
       --card-bg: #ffffff;
+      --surface-subtle: #fafbfc;
+      --surface-hover: #f1f3f4;
+      --toolbar-bg: #f8f9fa;
+      --segment-bg: #e8eaed;
+      --segment-active-bg: #ffffff;
       --text-main: #202124;
       --text-secondary: #5f6368;
       --border-color: #dadce0;
+      --switch-track: #ccc;
+      --switch-knob: #ffffff;
       --danger-color: #d93025;
       --danger-hover: #b3261e;
       --success-color: #188038;
+      --badge-bg: #e8f0fe;
+      --badge-text: #1a73e8;
+      --prio-bg: #f1f3f4;
+      --prio-text: #3c4043;
+      --prio-p1-bg: #e6f4ea;
+      --prio-p1-text: #137333;
+      --prio-p1-border: #ceead6;
+      --fallback-bg: #f1f3f4;
+      --info-bg: #e8f0fe;
+      --info-border: #d2e3fc;
+      --info-title: #1967d2;
+      --info-text: #3c4043;
+      --warn-bg: #fef7e0;
+      --warn-border: #f9ab00;
+      --warn-title: #b06000;
+      --warn-text: #5f6368;
+      --tooltip-bg: #202124;
+      --tooltip-border: transparent;
       --radius: 8px;
     }
 
@@ -23,59 +49,40 @@
       :root {
         --primary-color: #8ab4f8;
         --primary-hover: #aecbfa;
+        --primary-text: #202124;
         --bg-color: #202124;
         --card-bg: #292a2d;
+        --surface-subtle: #242528;
+        --surface-hover: #35363a;
+        --toolbar-bg: #202124;
+        --segment-bg: #292a2d;
+        --segment-active-bg: #3c4043;
         --text-main: #e8eaed;
         --text-secondary: #9aa0a6;
         --border-color: #3c4043;
+        --switch-track: #5f6368;
+        --switch-knob: #202124;
         --danger-color: #f28b82;
         --danger-hover: #f6aea9;
         --success-color: #81c995;
-      }
-
-      .btn-secondary:hover {
-        background-color: #35363a !important;
-      }
-
-      .priority-badge {
-        background-color: #3c4043 !important;
-        color: #e8eaed !important;
-      }
-
-      .priority-badge.p1 {
-        background-color: #174ea6 !important;
-        color: #d2e3fc !important;
-      }
-
-      .rule-badge {
-        background-color: #3c4043 !important;
-        color: #9aa0a6 !important;
-      }
-
-      .rules-card-toolbar {
-        background-color: #202124 !important;
-        border-color: #3c4043 !important;
-      }
-
-      .segmented-control {
-        background-color: #292a2d !important;
-      }
-
-      .segmented-control input[type="radio"]:checked + label {
-        background-color: #3c4043 !important;
-        color: #8ab4f8 !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
-      }
-
-      .pattern-tag {
-        background-color: #3c4043 !important;
-        color: #e8eaed !important;
-      }
-
-      .empty-state {
-        background-color: #292a2d !important;
-        border-color: #3c4043 !important;
-        color: #9aa0a6 !important;
+        --badge-bg: #3c4043;
+        --badge-text: #aecbfa;
+        --prio-bg: #3c4043;
+        --prio-text: #e8eaed;
+        --prio-p1-bg: #174ea6;
+        --prio-p1-text: #d2e3fc;
+        --prio-p1-border: #1a73e8;
+        --fallback-bg: #35363a;
+        --info-bg: #1f2a3c;
+        --info-border: #3b5274;
+        --info-title: #8ab4f8;
+        --info-text: #d2e3fc;
+        --warn-bg: #3a3019;
+        --warn-border: #f9ab00;
+        --warn-title: #fdd663;
+        --warn-text: #e8eaed;
+        --tooltip-bg: #35363a;
+        --tooltip-border: #5f6368;
       }
     }
 
@@ -147,6 +154,25 @@
       margin-bottom: 16px;
     }
 
+    .permission-banner {
+      display: none;
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      margin-bottom: 20px;
+    }
+
+    .permission-banner-title {
+      font-weight: 600;
+      color: var(--warn-title);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .permission-banner-desc {
+      font-size: 13px;
+      color: var(--warn-text);
+    }
+
     /* Switch toggle */
     .switch-label {
       display: flex;
@@ -154,6 +180,7 @@
       justify-content: space-between;
       cursor: pointer;
       font-weight: 500;
+      gap: 8px;
     }
 
     .switch {
@@ -161,6 +188,7 @@
       display: inline-block;
       width: 44px;
       height: 24px;
+      flex-shrink: 0;
     }
 
     .switch input {
@@ -173,7 +201,7 @@
       position: absolute;
       cursor: pointer;
       top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #ccc;
+      background-color: var(--switch-track);
       transition: .2s;
       border-radius: 24px;
     }
@@ -185,13 +213,18 @@
       width: 18px;
       left: 3px;
       bottom: 3px;
-      background-color: white;
+      background-color: var(--switch-knob);
       transition: .2s;
       border-radius: 50%;
     }
 
     input:checked + .slider {
       background-color: var(--primary-color);
+    }
+
+    input:focus-visible + .slider {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
     }
 
     input:checked + .slider:before {
@@ -230,6 +263,11 @@
       border-color: var(--primary-color);
     }
 
+    input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .radio-group {
       display: flex;
       flex-direction: column;
@@ -244,6 +282,27 @@
       cursor: pointer;
     }
 
+    .checkbox-setting {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+    }
+
+    .checkbox-setting input[type="checkbox"] {
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    .setting-hint {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
     /* Buttons */
     .btn {
       display: inline-flex;
@@ -256,12 +315,17 @@
       font-weight: 500;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: background-color 0.2s, color 0.2s;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
     }
 
     .btn-primary {
       background-color: var(--primary-color);
-      color: #fff;
+      color: var(--primary-text);
     }
 
     .btn-primary:hover {
@@ -275,7 +339,7 @@
     }
 
     .btn-secondary:hover {
-      background-color: #f1f3f4;
+      background-color: var(--surface-hover);
     }
 
     .btn-danger {
@@ -286,7 +350,7 @@
 
     .btn-danger:hover {
       background-color: var(--danger-color);
-      color: #fff;
+      color: var(--primary-text);
     }
 
     .btn-sm {
@@ -306,17 +370,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       padding: 12px 16px;
-      background: #fafbfc;
+      background: var(--surface-subtle);
       border: 1px solid var(--border-color);
       border-radius: 6px;
       cursor: grab;
       transition: box-shadow 0.2s, background-color 0.2s;
     }
 
+    .rule-item.non-draggable {
+      cursor: default;
+    }
+
     .rule-item:hover {
-      background-color: #fff;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      background-color: var(--surface-hover);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
     }
 
     .rule-item.dragging {
@@ -329,6 +398,7 @@
       align-items: center;
       gap: 12px;
       flex: 1;
+      min-width: 0;
     }
 
     .drag-handle {
@@ -340,15 +410,20 @@
       align-items: center;
       padding: 0 4px;
       letter-spacing: -2px;
-      transition: color 0.15s;
+      transition: color 0.15s, opacity 0.15s;
     }
 
     .drag-handle:hover {
-      color: var(--text-color);
+      color: var(--text-main);
     }
 
     .drag-handle:active {
       cursor: grabbing;
+    }
+
+    .rule-item.non-draggable .drag-handle {
+      opacity: 0.3;
+      cursor: default;
     }
 
     .color-dot {
@@ -371,16 +446,19 @@
     .rule-info {
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .rule-name {
       font-size: 14px;
       font-weight: 600;
+      color: var(--text-main);
     }
 
     .rule-patterns {
       font-size: 12px;
       color: var(--text-secondary);
+      overflow-wrap: anywhere;
     }
 
     .rule-badge {
@@ -388,8 +466,8 @@
       font-size: 11px;
       padding: 2px 8px;
       border-radius: 12px;
-      background: #e8f0fe;
-      color: var(--primary-color);
+      background: var(--badge-bg);
+      color: var(--badge-text);
       margin-top: 4px;
       width: fit-content;
     }
@@ -401,15 +479,15 @@
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 12px;
-      background: #f1f3f4;
-      color: #3c4043;
+      background: var(--prio-bg);
+      color: var(--prio-text);
       letter-spacing: 0.2px;
     }
 
     .priority-badge.p1 {
-      background: #e6f4ea;
-      color: #137333;
-      border: 1px solid #ceead6;
+      background: var(--prio-p1-bg);
+      color: var(--prio-p1-text);
+      border: 1px solid var(--prio-p1-border);
     }
 
     .fallback-badge {
@@ -419,7 +497,7 @@
       font-weight: 500;
       padding: 2px 8px;
       border-radius: 12px;
-      background: #f1f3f4;
+      background: var(--fallback-bg);
       color: var(--text-secondary);
       border: 1px solid var(--border-color);
     }
@@ -430,8 +508,8 @@
       justify-content: space-between;
       margin-top: 10px;
       margin-bottom: 12px;
-      padding: 6px 12px;
-      background: #f8f9fa;
+      padding: 8px 12px;
+      background: var(--toolbar-bg);
       border: 1px solid var(--border-color);
       border-radius: 6px;
       gap: 12px;
@@ -442,17 +520,19 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .ordering-label {
       font-size: 12px;
       font-weight: 500;
-      color: var(--text-color);
+      color: var(--text-main);
     }
 
     .ordering-hint {
       font-size: 11px;
       color: var(--text-secondary);
+      margin-bottom: 10px;
     }
 
     /* Info Tooltip */
@@ -470,14 +550,14 @@
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      background: #e8eaed;
-      color: #5f6368;
+      background: var(--segment-bg);
+      color: var(--text-secondary);
       font-size: 11px;
       font-weight: 700;
       font-style: italic;
       font-family: Georgia, serif;
       line-height: 1;
-      border: 1px solid #dadce0;
+      border: 1px solid var(--border-color);
       transition: background-color 0.15s, color 0.15s, border-color 0.15s;
       user-select: none;
     }
@@ -485,7 +565,7 @@
     .info-tooltip-wrapper:hover .info-icon,
     .info-icon:focus {
       background: var(--primary-color);
-      color: #fff;
+      color: var(--primary-text);
       border-color: var(--primary-color);
       outline: none;
     }
@@ -497,8 +577,9 @@
       bottom: calc(100% + 8px);
       right: -12px;
       width: 270px;
-      background: #202124;
+      background: var(--tooltip-bg);
       color: #ffffff;
+      border: 1px solid var(--tooltip-border);
       font-size: 11px;
       line-height: 1.45;
       padding: 10px 12px;
@@ -521,7 +602,7 @@
       right: 14px;
       border-width: 5px;
       border-style: solid;
-      border-color: #202124 transparent transparent transparent;
+      border-color: var(--tooltip-bg) transparent transparent transparent;
     }
 
     .tooltip-content strong {
@@ -549,7 +630,7 @@
 
     .segmented-control {
       display: inline-flex;
-      background: #e8eaed;
+      background: var(--segment-bg);
       padding: 2px;
       border-radius: 6px;
       gap: 2px;
@@ -578,14 +659,14 @@
     }
 
     .segmented-control input[type="radio"]:checked + label {
-      background: #fff;
-      color: var(--primary, #1a73e8);
+      background: var(--segment-active-bg);
+      color: var(--primary-color);
       font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
     .segmented-control input[type="radio"]:focus-visible + label {
-      outline: 2px solid var(--primary, #1a73e8);
+      outline: 2px solid var(--primary-color);
       outline-offset: 1px;
     }
 
@@ -593,11 +674,13 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .empty-state {
       padding: 24px;
       text-align: center;
+      background: var(--surface-subtle);
       color: var(--text-secondary);
       border: 1px dashed var(--border-color);
       border-radius: 6px;
@@ -609,6 +692,7 @@
       display: flex;
       gap: 8px;
       margin-top: 6px;
+      flex-wrap: wrap;
     }
 
     .color-choice {
@@ -620,7 +704,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.15s;
+      transition: transform 0.15s, box-shadow 0.15s;
     }
 
     .color-choice:hover {
@@ -628,7 +712,8 @@
     }
 
     .color-choice.selected {
-      border-color: #202124;
+      border-color: var(--card-bg);
+      box-shadow: 0 0 0 2px var(--text-main);
     }
 
     /* Modal Dialog */
@@ -639,13 +724,13 @@
       padding: 24px;
       width: 90%;
       max-width: 500px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
       background: var(--card-bg);
       color: var(--text-main);
     }
 
     dialog::backdrop {
-      background: rgba(0, 0, 0, 0.4);
+      background: rgba(0, 0, 0, 0.5);
     }
 
     .dialog-header {
@@ -663,9 +748,17 @@
     .close-btn {
       background: none;
       border: none;
-      font-size: 20px;
+      font-size: 22px;
+      line-height: 1;
       cursor: pointer;
       color: var(--text-secondary);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .close-btn:hover {
+      background-color: var(--surface-hover);
+      color: var(--text-main);
     }
 
     .dialog-footer {
@@ -673,6 +766,27 @@
       justify-content: flex-end;
       gap: 10px;
       margin-top: 24px;
+    }
+
+    .fallback-info-box {
+      display: none;
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    .fallback-info-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--info-title);
+      margin-bottom: 2px;
+    }
+
+    .fallback-info-desc {
+      font-size: 12px;
+      color: var(--info-text);
     }
 
     /* Patterns list in dialog */
@@ -691,11 +805,12 @@
       padding: 6px;
       border: 1px solid var(--border-color);
       border-radius: 4px;
+      background: var(--surface-subtle);
     }
 
     .pattern-tag {
-      background: #e8f0fe;
-      color: var(--primary-color);
+      background: var(--badge-bg);
+      color: var(--badge-text);
       padding: 2px 8px;
       border-radius: 12px;
       font-size: 12px;
@@ -708,16 +823,20 @@
       background: none;
       border: none;
       cursor: pointer;
-      color: var(--primary-color);
+      color: var(--badge-text);
       font-size: 14px;
+      line-height: 1;
     }
 
     /* Live Pattern Tester */
-    .tester-container {
-      background: #f1f3f4;
-      padding: 12px;
-      border-radius: 6px;
-      margin-top: 14px;
+    .tester-row-box {
+      display: none;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 6px 10px;
     }
 
     .tester-result {
@@ -739,7 +858,7 @@
       padding: 10px 18px;
       border-radius: 4px;
       font-size: 14px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
       opacity: 0;
       transform: translateY(20px);
       transition: opacity 0.2s, transform 0.2s;
@@ -761,22 +880,22 @@
         <h1>Tabbi — Tab Group Manager</h1>
       </div>
       <div>
-        <label class="switch-label">
-          <span style="margin-right: 8px;">Enabled</span>
-          <label class="switch">
+        <label class="switch-label" for="global-enable-toggle">
+          <span>Enabled</span>
+          <span class="switch">
             <input type="checkbox" id="global-enable-toggle" checked>
             <span class="slider"></span>
-          </label>
+          </span>
         </label>
       </div>
     </header>
 
     <!-- Permission Warning Banner -->
-    <div id="permission-banner" class="card" style="display: none; background: #fef7e0; border-color: #f9ab00; margin-bottom: 20px;">
+    <div id="permission-banner" class="card permission-banner">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
         <div>
-          <div style="font-weight: 600; color: #b06000; font-size: 14px; margin-bottom: 4px;">⚠️ Tab Access Permission Needed</div>
-          <div style="font-size: 13px; color: #5f6368;">Tabbi needs access to tab URLs to match your grouping rules.</div>
+          <div class="permission-banner-title">⚠️ Tab Access Permission Needed</div>
+          <div class="permission-banner-desc">Tabbi needs access to tab URLs to match your grouping rules.</div>
         </div>
         <button id="grant-permission-btn" class="btn btn-primary btn-sm" style="white-space: nowrap;">Grant Permission</button>
       </div>
@@ -794,12 +913,12 @@
 
     <!-- Group Rules Card -->
     <div class="card">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px;">
         <div>
           <div class="card-title">Group Rules</div>
           <div class="card-subtitle" style="margin-bottom: 0;">Tabs matching these patterns will be automatically organized into groups. Evaluated by Priority (1 = Highest, first match wins).</div>
         </div>
-        <button id="add-rule-btn" class="btn btn-primary btn-sm">+ Add Rule</button>
+        <button id="add-rule-btn" class="btn btn-primary btn-sm" style="white-space: nowrap;">+ Add Rule</button>
       </div>
 
       <div class="rules-card-toolbar">
@@ -807,7 +926,7 @@
           <span class="ordering-label">Tab Strip Order:</span>
           <div class="segmented-control" role="radiogroup" aria-label="Tab Strip Ordering Mode">
             <input type="radio" name="group-ordering" value="manual" id="ordering-manual" checked>
-            <label for="ordering-manual" title="Arrange tab groups manually via drag & drop">Manual</label>
+            <label for="ordering-manual" title="Arrange tab groups manually via drag &amp; drop">Manual</label>
             <input type="radio" name="group-ordering" value="alphabetical" id="ordering-alphabetical">
             <label for="ordering-alphabetical" title="Sort tab groups alphabetically A-Z by name">Alphabetical</label>
           </div>
@@ -825,11 +944,13 @@
             </div>
           </div>
           <label class="switch" style="transform: scale(0.85); transform-origin: center;">
-            <input type="checkbox" id="catch-all-toggle">
+            <input type="checkbox" id="catch-all-toggle" aria-label="Toggle Catch-All Group">
             <span class="slider"></span>
           </label>
         </div>
       </div>
+
+      <div id="ordering-hint" class="ordering-hint">Manual: drag rules to arrange tab strip order.</div>
 
       <div id="rules-container" class="rules-list">
         <!-- Rendered dynamically -->
@@ -840,13 +961,25 @@
     <div class="card">
       <div class="card-title">Advanced</div>
       <div class="form-group">
-        <label class="radio-label">
+        <label class="checkbox-setting">
+          <input type="checkbox" id="keep-new-tabs-in-group" checked>
+          <span>
+            Keep new empty tabs in the group they were created in until they navigate
+            <span class="setting-hint">When disabled, new empty tabs are moved to your Catch-All group (or ungrouped if Catch-All is off).</span>
+          </span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-setting">
           <input type="checkbox" id="reorganize-on-change" checked>
-          <span>Automatically re-organize open tabs when rules change</span>
+          <span>
+            Automatically re-organize open tabs when rules change
+            <span class="setting-hint">When disabled, updated rules only apply to newly opened or navigated tabs.</span>
+          </span>
         </label>
       </div>
 
-      <div style="display: flex; gap: 10px; margin-top: 16px;">
+      <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
         <button id="export-btn" class="btn btn-secondary btn-sm">Export Settings</button>
         <label class="btn btn-secondary btn-sm" style="margin-bottom: 0;">
           Import Settings
@@ -865,13 +998,13 @@
   <dialog id="rule-dialog">
     <div class="dialog-header">
       <h3 id="dialog-title">Add Rule</h3>
-      <button class="close-btn" id="close-dialog-btn">&times;</button>
+      <button type="button" class="close-btn" id="close-dialog-btn" aria-label="Close dialog">&times;</button>
     </div>
 
     <form id="rule-form">
-      <div id="fallback-info-container" style="display: none; background: #e8f0fe; border: 1px solid #d2e3fc; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px;">
-        <div style="font-size: 13px; font-weight: 600; color: #1967d2; margin-bottom: 2px;">Catch-All Fallback Group</div>
-        <div style="font-size: 12px; color: #3c4043;">Automatically groups any tabs that do not match the specific group rules above.</div>
+      <div id="fallback-info-container" class="fallback-info-box">
+        <div class="fallback-info-title">Catch-All Fallback Group</div>
+        <div class="fallback-info-desc">Automatically groups any tabs that do not match the specific group rules above.</div>
       </div>
 
       <div class="form-group">
@@ -905,7 +1038,7 @@
 
       <div id="standard-patterns-container" class="form-group">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-          <label style="margin-bottom: 0;">URL Patterns *</label>
+          <label style="margin-bottom: 0;" for="pattern-input">URL Patterns *</label>
           <button type="button" id="toggle-test-btn" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 11px;">Test Pattern</button>
         </div>
         <div class="patterns-input-container">
@@ -913,7 +1046,7 @@
           <button type="button" id="add-pattern-btn" class="btn btn-secondary btn-sm">+ Add</button>
         </div>
         <span style="font-size: 11px; color: var(--text-secondary); margin-top: 2px; margin-bottom: 8px; display: block;">Domains automatically include subdomains (e.g. <code>google.com</code> and <code>*.google.com</code> both match <code>google.com</code>, <code>mail.google.com</code>, etc.).</span>
-        <div id="tester-row" style="display: none; margin-top: 8px; background: #f8f9fa; border: 1px solid #dadce0; border-radius: 4px; padding: 6px 10px;">
+        <div id="tester-row" class="tester-row-box">
           <div style="display: flex; gap: 8px; align-items: center;">
             <input type="text" id="tester-input" placeholder="Enter sample URL to test as you type (e.g. https://github.com/myrepo)" style="font-size: 12px; padding: 5px 8px; flex: 1;">
             <div id="tester-result" class="tester-result" style="margin-top: 0; font-size: 12px; white-space: nowrap;"></div>

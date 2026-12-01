@@ -24,6 +24,7 @@ export interface GroupState {
 
 export class GroupManager {
   private groupTimers = new Map<number, GroupState>();
+  private graceTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private activeGroupId: number | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private groupMetadata = new Map<number, { title: string; color: string }>();
@@ -241,6 +242,10 @@ export class GroupManager {
     if (!this.groupMetadata.has(groupId) && customDelayMs === undefined) {
       this.resolveCollapseSettings(groupId)
         .then((settings) => {
+          // Ensure the group is still tracked and not active/collapsed before modifying its timer
+          if (!this.groupTimers.has(groupId)) {
+            return;
+          }
           if (!settings.enabled) {
             this.removeGroupTimer(groupId);
           } else if (settings.timeoutMs !== timeoutDelay && groupId !== this.activeGroupId) {
@@ -271,6 +276,26 @@ export class GroupManager {
       clearTimeout(groupState.timer);
     }
     this.groupTimers.delete(groupId);
+    const graceTimer = this.graceTimers.get(groupId);
+    if (graceTimer) {
+      clearTimeout(graceTimer);
+      this.graceTimers.delete(groupId);
+    }
+  }
+
+  private scheduleGraceTimer(groupId: number, windowId: number): void {
+    const existingGrace = this.graceTimers.get(groupId);
+    if (existingGrace) {
+      clearTimeout(existingGrace);
+    }
+    this.clearGroupTimer(groupId);
+    const timer = setTimeout(() => {
+      this.graceTimers.delete(groupId);
+      if (groupId !== this.activeGroupId) {
+        this.setGroupTimer(groupId, windowId);
+      }
+    }, NEW_TAB_GRACE_PERIOD_MS);
+    this.graceTimers.set(groupId, timer);
   }
 
   /**
@@ -498,6 +523,12 @@ export class GroupManager {
       }
 
       groupsToRemove.forEach((groupId) => this.removeGroupTimer(groupId));
+
+      for (const [groupId] of this.groupMetadata) {
+        if (!allGroups.has(groupId)) {
+          this.groupMetadata.delete(groupId);
+        }
+      }
     } catch (error) {
       console.error('Error cleaning up timers:', error);
     }
@@ -513,6 +544,16 @@ export class GroupManager {
       }
     }
     this.groupTimers.clear();
+
+    for (const timer of this.graceTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.graceTimers.clear();
+
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
 
     const config = this.configManager.getConfig();
     if (config.enabled !== false && config.collapsePaused !== true) {
@@ -562,15 +603,7 @@ export class GroupManager {
 
       if (tab.groupId !== undefined && tab.groupId !== -1 && tab.windowId) {
         if (tab.groupId !== this.activeGroupId) {
-          const groupId = tab.groupId;
-          const windowId = tab.windowId;
-
-          this.clearGroupTimer(groupId);
-          setTimeout(() => {
-            if (groupId !== this.activeGroupId) {
-              this.setGroupTimer(groupId, windowId);
-            }
-          }, NEW_TAB_GRACE_PERIOD_MS);
+          this.scheduleGraceTimer(tab.groupId, tab.windowId);
         }
       }
 
@@ -583,15 +616,7 @@ export class GroupManager {
             openerTab.groupId !== this.activeGroupId &&
             openerTab.windowId
           ) {
-            const openerGroupId = openerTab.groupId;
-            const openerWindowId = openerTab.windowId;
-
-            this.clearGroupTimer(openerGroupId);
-            setTimeout(() => {
-              if (openerGroupId !== this.activeGroupId) {
-                this.setGroupTimer(openerGroupId, openerWindowId);
-              }
-            }, NEW_TAB_GRACE_PERIOD_MS);
+            this.scheduleGraceTimer(openerTab.groupId, openerTab.windowId);
           }
         } catch (error) {
           console.warn('Failed to handle opener tab:', error);
@@ -643,15 +668,7 @@ export class GroupManager {
           }
 
           if (!tab.active && changeInfo.groupId !== this.activeGroupId && tab.windowId && !isPaused) {
-            const groupId = changeInfo.groupId;
-            const windowId = tab.windowId;
-
-            this.clearGroupTimer(groupId);
-            setTimeout(() => {
-              if (groupId !== this.activeGroupId) {
-                this.setGroupTimer(groupId, windowId);
-              }
-            }, NEW_TAB_GRACE_PERIOD_MS);
+            this.scheduleGraceTimer(changeInfo.groupId, tab.windowId);
           }
         }
       }

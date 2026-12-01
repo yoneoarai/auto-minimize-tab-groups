@@ -178,6 +178,7 @@ export class ConfigManager {
       },
       groupOrdering: 'manual',
       reorganizeOnRuleChange: true,
+      keepNewTabsInGroup: true,
       collapsePaused: false,
     };
   }
@@ -215,6 +216,7 @@ export class ConfigManager {
       generalGroup: rawGeneralGroup,
       groupOrdering: rawGroupOrdering,
       reorganizeOnRuleChange: rawReorganizeOnRuleChange,
+      keepNewTabsInGroup: rawKeepNewTabsInGroup,
       collapsePaused: rawCollapsePaused,
       ...extraConfigProps
     } = data;
@@ -371,6 +373,8 @@ export class ConfigManager {
       groupOrdering: rawGroupOrdering === 'alphabetical' ? 'alphabetical' : 'manual',
       reorganizeOnRuleChange:
         typeof rawReorganizeOnRuleChange === 'boolean' ? rawReorganizeOnRuleChange : true,
+      keepNewTabsInGroup:
+        typeof rawKeepNewTabsInGroup === 'boolean' ? rawKeepNewTabsInGroup : true,
       collapsePaused: Boolean(rawCollapsePaused),
     };
   }
@@ -559,9 +563,13 @@ export class ConfigManager {
 
     if (updated.isFallback) {
       this.currentConfig.generalGroup = {
+        ...this.currentConfig.generalGroup,
         name: updated.name,
         color: updated.color,
         collapse: updated.collapse,
+        order: updated.order,
+        priority: updated.priority,
+        evaluateLast: updated.evaluateLast,
       };
     }
 
@@ -690,19 +698,25 @@ export class ConfigManager {
           color: 'grey',
           collapse: { enabled: true, timeoutMs: null },
         };
-        const order = typeof (gen as any).order === 'number' ? (gen as any).order : currentRules.length;
+        const savedOrder =
+          typeof (gen as any).order === 'number'
+            ? Math.max(0, Math.min((gen as any).order, currentRules.length))
+            : currentRules.length;
         const priority = typeof (gen as any).priority === 'number' ? (gen as any).priority : currentRules.length + 1;
         const evaluateLast = (gen as any).evaluateLast !== false;
-        currentRules.push({
+        currentRules.splice(savedOrder, 0, {
           id: 'catch-all-fallback',
           name: gen.name,
           color: gen.color,
           patterns: [],
           collapse: gen.collapse,
-          order,
+          order: savedOrder,
           priority,
           isFallback: true,
           evaluateLast,
+        });
+        currentRules.forEach((r, idx) => {
+          r.order = idx;
         });
       }
     } else {
@@ -734,6 +748,7 @@ export class ConfigManager {
       throw new Error('General group settings cannot be empty.');
     }
     this.currentConfig.generalGroup = {
+      ...this.currentConfig.generalGroup,
       name: settings.name.trim() || DEFAULT_GENERAL_GROUP_NAME,
       color: TAB_GROUP_COLORS.includes(settings.color) ? settings.color : 'grey',
       collapse: {
@@ -765,6 +780,14 @@ export class ConfigManager {
    */
   public async setReorganizeOnRuleChange(reorganize: boolean): Promise<void> {
     this.currentConfig.reorganizeOnRuleChange = Boolean(reorganize);
+    await this.saveConfig();
+  }
+
+  /**
+   * Sets whether new empty tabs remain in the group they were created in until they navigate.
+   */
+  public async setKeepNewTabsInGroup(keep: boolean): Promise<void> {
+    this.currentConfig.keepNewTabsInGroup = Boolean(keep);
     await this.saveConfig();
   }
 

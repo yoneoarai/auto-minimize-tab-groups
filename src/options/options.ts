@@ -2,7 +2,7 @@ import { BrowserAdapter } from '../adapters/browser-adapter';
 import { ConfigManager } from '../core/config-manager';
 import { RuleEngine } from '../core/rule-engine';
 import { GroupRule, TabGroupColor } from '../types/rules';
-import { TAB_GROUP_COLORS, DEFAULT_TIMEOUT_MS } from '../common/constants';
+import { TAB_GROUP_COLORS } from '../common/constants';
 
 const browserAdapter = new BrowserAdapter();
 const configManager = new ConfigManager(browserAdapter);
@@ -10,14 +10,20 @@ const configManager = new ConfigManager(browserAdapter);
 let activeEditingRuleId: string | null = null;
 let currentModalPatterns: string[] = [];
 let currentModalColor: TabGroupColor = 'blue';
+let draggedItem: HTMLElement | null = null;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 function showToast(message: string): void {
   const toast = document.getElementById('toast');
   if (!toast) return;
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+  }
   toast.textContent = message;
   toast.classList.add('show');
-  setTimeout(() => {
+  toastTimer = setTimeout(() => {
     toast.classList.remove('show');
+    toastTimer = null;
   }, 2500);
 }
 
@@ -31,9 +37,11 @@ function renderColorPicker(
   container.replaceChildren();
 
   TAB_GROUP_COLORS.forEach((color) => {
-    const choice = document.createElement('div');
+    const choice = document.createElement('button');
+    choice.type = 'button';
     choice.className = `color-choice color-${color}${color === selectedColor ? ' selected' : ''}`;
     choice.title = color;
+    choice.setAttribute('aria-label', `Select ${color} color`);
     choice.addEventListener('click', () => {
       container.querySelectorAll('.color-choice').forEach((el) => el.classList.remove('selected'));
       choice.classList.add('selected');
@@ -50,7 +58,7 @@ function renderPatternTags(containerId: string, patterns: string[]): void {
 
   if (patterns.length === 0) {
     const emptySpan = document.createElement('span');
-    emptySpan.style.color = '#9aa0a6';
+    emptySpan.style.color = 'var(--text-secondary)';
     emptySpan.style.fontSize = '12px';
     emptySpan.textContent = 'No patterns added yet.';
     container.appendChild(emptySpan);
@@ -66,6 +74,7 @@ function renderPatternTags(containerId: string, patterns: string[]): void {
     removeBtn.type = 'button';
     removeBtn.textContent = '×';
     removeBtn.title = 'Remove pattern';
+    removeBtn.setAttribute('aria-label', `Remove pattern ${pattern}`);
     removeBtn.addEventListener('click', () => {
       patterns.splice(index, 1);
       renderPatternTags(containerId, patterns);
@@ -151,6 +160,8 @@ function renderRulesList(): void {
   if (!container) return;
   container.replaceChildren();
 
+  const config = configManager.getConfig();
+  const isManualOrder = config.groupOrdering !== 'alphabetical';
   const rules = configManager.getRules();
 
   if (rules.length === 0) {
@@ -161,12 +172,10 @@ function renderRulesList(): void {
     return;
   }
 
-  let draggedItem: HTMLElement | null = null;
-
   rules.forEach((rule, index) => {
     const item = document.createElement('div');
-    item.className = `rule-item${rule.isFallback ? ' fallback-rule-item' : ''}`;
-    item.draggable = true;
+    item.className = `rule-item${rule.isFallback ? ' fallback-rule-item' : ''}${isManualOrder ? '' : ' non-draggable'}`;
+    item.draggable = isManualOrder;
     item.dataset.id = rule.id;
 
     let collapseBadge = 'Default timeout';
@@ -184,7 +193,9 @@ function renderRulesList(): void {
 
     const dragHandle = document.createElement('span');
     dragHandle.className = 'drag-handle';
-    dragHandle.title = 'Drag to reorder tab strip position';
+    dragHandle.title = isManualOrder
+      ? 'Drag to reorder tab strip position'
+      : 'Switch Tab Strip Order to Manual to drag & reorder';
     dragHandle.textContent = '⋮⋮';
     ruleLeft.appendChild(dragHandle);
 
@@ -198,6 +209,7 @@ function renderRulesList(): void {
     const titleRow = document.createElement('div');
     titleRow.style.display = 'flex';
     titleRow.style.alignItems = 'center';
+    titleRow.style.flexWrap = 'wrap';
     titleRow.style.gap = '8px';
 
     const nameSpan = document.createElement('span');
@@ -213,16 +225,10 @@ function renderRulesList(): void {
     }
 
     const priorityBadge = document.createElement('span');
-    if (isFallback) {
-      if (rule.evaluateLast !== false) {
-        priorityBadge.className = 'priority-badge';
-        priorityBadge.title = 'Evaluated last after all other rules';
-        priorityBadge.textContent = 'Priority: Last';
-      } else {
-        priorityBadge.className = `priority-badge ${priorityNum === 1 ? 'p1' : ''}`;
-        priorityBadge.title = `Evaluation Priority ${priorityNum}`;
-        priorityBadge.textContent = `Priority ${priorityNum}`;
-      }
+    if (isFallback && rule.evaluateLast !== false) {
+      priorityBadge.className = 'priority-badge';
+      priorityBadge.title = 'Evaluated last after all other rules';
+      priorityBadge.textContent = 'Priority: Last';
     } else {
       priorityBadge.className = `priority-badge ${priorityNum === 1 ? 'p1' : ''}`;
       priorityBadge.title = `Evaluation Priority ${priorityNum}`;
@@ -254,12 +260,14 @@ function renderRulesList(): void {
     ruleActions.className = 'rule-actions';
 
     const editBtn = document.createElement('button');
+    editBtn.type = 'button';
     editBtn.className = 'btn btn-secondary btn-sm edit-rule-btn';
     editBtn.textContent = 'Edit';
     ruleActions.appendChild(editBtn);
 
     if (!isFallback) {
       const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
       deleteBtn.className = 'btn btn-danger btn-sm delete-rule-btn';
       deleteBtn.textContent = 'Delete';
       ruleActions.appendChild(deleteBtn);
@@ -267,43 +275,40 @@ function renderRulesList(): void {
 
     item.appendChild(ruleActions);
 
-    // Drag and drop events
-    item.addEventListener('dragstart', () => {
-      draggedItem = item;
-      item.classList.add('dragging');
-    });
+    // Drag and drop events (only active in manual ordering mode)
+    if (isManualOrder) {
+      item.addEventListener('dragstart', (e) => {
+        draggedItem = item;
+        item.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', rule.id);
+        }
+      });
 
-    item.addEventListener('dragend', () => {
-      item.classList.remove('dragging');
-      draggedItem = null;
-    });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('dragging');
+        draggedItem = null;
+      });
 
-    item.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (!draggedItem || draggedItem === item) return;
+      item.addEventListener('dragover', (e) => {
+        if (!draggedItem || draggedItem === item) return;
+        e.preventDefault();
 
-      const children = Array.from(container.children);
-      const curIndex = children.indexOf(item);
-      const draggedIndex = children.indexOf(draggedItem);
+        const children = Array.from(container.children);
+        const curIndex = children.indexOf(item);
+        const draggedIndex = children.indexOf(draggedItem);
 
-      if (curIndex < draggedIndex) {
-        container.insertBefore(draggedItem, item);
-      } else {
-        container.insertBefore(draggedItem, item.nextSibling);
-      }
-    });
-
-    item.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      const updatedIds = Array.from(container.querySelectorAll('.rule-item')).map(
-        (el) => (el as HTMLElement).dataset.id!
-      );
-      await configManager.reorderRules(updatedIds);
-      showToast('Tab group order updated');
-    });
+        if (curIndex < draggedIndex) {
+          container.insertBefore(draggedItem, item);
+        } else {
+          container.insertBefore(draggedItem, item.nextSibling);
+        }
+      });
+    }
 
     // Action buttons
-    item.querySelector('.edit-rule-btn')?.addEventListener('click', () => {
+    editBtn.addEventListener('click', () => {
       openRuleDialog(rule);
     });
 
@@ -318,20 +323,6 @@ function renderRulesList(): void {
     }
 
     container.appendChild(item);
-  });
-
-  // Container-level drop listener ensures drops in margins/padding are persisted
-  container.addEventListener('dragover', (e) => {
-    e.preventDefault();
-  });
-
-  container.addEventListener('drop', async (e) => {
-    e.preventDefault();
-    const updatedIds = Array.from(container.querySelectorAll('.rule-item')).map(
-      (el) => (el as HTMLElement).dataset.id!
-    );
-    await configManager.reorderRules(updatedIds);
-    showToast('Rules reordered');
   });
 }
 
@@ -426,10 +417,39 @@ function openRuleDialog(rule?: GroupRule): void {
   renderPatternTags('patterns-tags', currentModalPatterns);
 
   dialog.showModal();
+  nameInput.focus();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   const config = await configManager.loadConfig();
+
+  // Attach container-level drag-and-drop listeners ONCE (avoids listener leaks & duplicate saves)
+  const rulesContainer = document.getElementById('rules-container');
+  if (rulesContainer) {
+    rulesContainer.addEventListener('dragover', (e) => {
+      if (!draggedItem) return;
+      e.preventDefault();
+    });
+
+    rulesContainer.addEventListener('drop', async (e) => {
+      if (!draggedItem) return;
+      e.preventDefault();
+      const previousIds = configManager.getRules().map((r) => r.id);
+      const updatedIds = Array.from(rulesContainer.querySelectorAll('.rule-item')).map(
+        (el) => (el as HTMLElement).dataset.id!
+      );
+      draggedItem = null;
+
+      const orderChanged =
+        updatedIds.length === previousIds.length &&
+        updatedIds.some((id, idx) => id !== previousIds[idx]);
+
+      if (orderChanged) {
+        await configManager.reorderRules(updatedIds);
+        showToast('Tab group order updated');
+      }
+    });
+  }
 
   // Permission Warning Banner check
   const permBanner = document.getElementById('permission-banner');
@@ -514,8 +534,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const updateOrderingHint = (isAlpha: boolean) => {
     if (orderingHint) {
       orderingHint.textContent = isAlpha
-        ? 'Alphabetical: tab groups in browser will be sorted A-Z'
-        : 'Manual: drag to arrange tab groups';
+        ? 'Alphabetical: tab groups in browser are sorted A–Z by name.'
+        : 'Manual: drag rules to arrange tab strip order.';
     }
   };
 
@@ -533,12 +553,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         const mode = orderingAlpha.checked ? 'alphabetical' : 'manual';
         updateOrderingHint(orderingAlpha.checked);
         await configManager.setGroupOrdering(mode);
+        renderRulesList();
         showToast(`Group ordering set to ${mode}`);
       });
     });
   }
 
-  // 5. Reorganize on change
+  // 5. Keep new empty tabs in their creation group
+  const keepNewTabsCheckbox = document.getElementById('keep-new-tabs-in-group') as HTMLInputElement;
+  if (keepNewTabsCheckbox) {
+    keepNewTabsCheckbox.checked = config.keepNewTabsInGroup ?? true;
+    keepNewTabsCheckbox.addEventListener('change', async () => {
+      await configManager.setKeepNewTabsInGroup(keepNewTabsCheckbox.checked);
+      showToast('Setting saved');
+    });
+  }
+
+  // 6. Reorganize on change
   const reorganizeCheckbox = document.getElementById('reorganize-on-change') as HTMLInputElement;
   if (reorganizeCheckbox) {
     reorganizeCheckbox.checked = config.reorganizeOnRuleChange ?? true;
@@ -548,7 +579,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 6. Export / Import / Reset
+  // 7. Export / Import / Reset
   const exportBtn = document.getElementById('export-btn');
   if (exportBtn) {
     exportBtn.addEventListener('click', () => {
@@ -600,11 +631,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 7. Add Rule Flow with optional permission check
+  // 8. Add Rule Flow with optional permission check
   const addRuleBtn = document.getElementById('add-rule-btn');
   if (addRuleBtn) {
     addRuleBtn.addEventListener('click', async () => {
-      // Check for 'tabs' permission safely
       try {
         if (browserAdapter.hasPermission && browserAdapter.requestPermission) {
           const hasPerm = await browserAdapter.hasPermission(['tabs']);
@@ -612,6 +642,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const granted = await browserAdapter.requestPermission(['tabs']);
             if (!granted) {
               alert('Notice: Tabbi requires the "tabs" permission to read URLs and organize tabs into groups.');
+            } else {
+              await updatePermissionBanner();
             }
           }
         }
@@ -629,21 +661,40 @@ document.addEventListener('DOMContentLoaded', async () => {
   const patternInput = document.getElementById('pattern-input') as HTMLInputElement;
   const addPatternBtn = document.getElementById('add-pattern-btn');
   const testerInput = document.getElementById('tester-input') as HTMLInputElement;
+  const ruleCustomTimeoutInput = document.getElementById('rule-custom-timeout') as HTMLInputElement;
   const ruleForm = document.getElementById('rule-form') as HTMLFormElement;
 
   const closeDialog = () => ruleDialog?.close();
   closeDialogBtn?.addEventListener('click', closeDialog);
   cancelDialogBtn?.addEventListener('click', closeDialog);
 
-  const addCurrentPattern = () => {
-    if (!patternInput) return;
+  // Close modal when clicking the backdrop outside the dialog box
+  ruleDialog?.addEventListener('click', (e) => {
+    if (e.target === ruleDialog) {
+      closeDialog();
+    }
+  });
+
+  // Auto-select custom timeout radio when interacting with the custom timeout input
+  const selectCustomCollapseRadio = () => {
+    const customRadio = document.querySelector('input[name="rule-collapse"][value="custom"]') as HTMLInputElement | null;
+    if (customRadio) {
+      customRadio.checked = true;
+    }
+  };
+  ruleCustomTimeoutInput?.addEventListener('focus', selectCustomCollapseRadio);
+  ruleCustomTimeoutInput?.addEventListener('input', selectCustomCollapseRadio);
+
+  const addCurrentPattern = (): boolean => {
+    if (!patternInput) return true;
     const raw = patternInput.value.trim();
-    if (!raw) return;
+    if (!raw) return true;
 
     const validation = RuleEngine.validatePattern(raw);
     if (!validation.isValid) {
       alert(validation.errorMessage);
-      return;
+      patternInput.focus();
+      return false;
     }
 
     if (!currentModalPatterns.includes(raw)) {
@@ -655,6 +706,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       showToast(`Pattern "${raw}" is already added.`);
       patternInput.value = '';
     }
+    return true;
   };
 
   addPatternBtn?.addEventListener('click', addCurrentPattern);
@@ -704,36 +756,46 @@ document.addEventListener('DOMContentLoaded', async () => {
   ruleForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    // Auto-add any pending pattern typed in the pattern input box
-    if (patternInput && patternInput.value.trim()) {
-      addCurrentPattern();
+    const editingRule = activeEditingRuleId ? configManager.getRuleById(activeEditingRuleId) : undefined;
+    const isFallback = Boolean(editingRule?.isFallback);
+
+    // Auto-add any pending pattern typed in the pattern input box; abort submit if invalid
+    if (!isFallback && patternInput && patternInput.value.trim()) {
+      const added = addCurrentPattern();
+      if (!added) {
+        return;
+      }
     }
 
     const nameInput = document.getElementById('rule-name-input') as HTMLInputElement;
     const name = nameInput.value.trim();
     if (!name) {
       alert('Please enter a group name.');
+      nameInput.focus();
       return;
     }
 
-    const editingRule = activeEditingRuleId ? configManager.getRuleById(activeEditingRuleId) : undefined;
-    const isFallback = Boolean(editingRule?.isFallback);
-
     if (!isFallback && currentModalPatterns.length === 0) {
       alert('Please add at least one URL pattern.');
+      patternInput?.focus();
       return;
     }
 
     const collapseChoice = (
       document.querySelector('input[name="rule-collapse"]:checked') as HTMLInputElement
     )?.value;
-    const customTimeoutInput = document.getElementById('rule-custom-timeout') as HTMLInputElement;
 
     let collapse: GroupRule['collapse'] = { enabled: true, timeoutMs: null };
     if (collapseChoice === 'disabled') {
       collapse = { enabled: false, timeoutMs: null };
     } else if (collapseChoice === 'custom') {
-      const customSeconds = Number(customTimeoutInput.value);
+      const validation = ConfigManager.validateTimeoutSeconds(ruleCustomTimeoutInput?.value || '');
+      if (!validation.isValid) {
+        alert(validation.errorMessage);
+        ruleCustomTimeoutInput?.focus();
+        return;
+      }
+      const customSeconds = Number(ruleCustomTimeoutInput.value);
       collapse = { enabled: true, timeoutMs: customSeconds * 1000 };
     }
 
@@ -781,7 +843,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Listen for config changes from popup or background
   configManager.onConfigChanged((updatedConfig) => {
-    renderRulesList();
     if (globalToggle) {
       globalToggle.checked = updatedConfig.enabled ?? true;
     }
@@ -791,6 +852,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (defaultTimeoutInput && document.activeElement !== defaultTimeoutInput) {
       defaultTimeoutInput.value = String(configManager.getTimeoutSeconds());
     }
+    if (orderingManual && orderingAlpha) {
+      const isAlpha = updatedConfig.groupOrdering === 'alphabetical';
+      orderingAlpha.checked = isAlpha;
+      orderingManual.checked = !isAlpha;
+      updateOrderingHint(isAlpha);
+    }
+    if (keepNewTabsCheckbox) {
+      keepNewTabsCheckbox.checked = updatedConfig.keepNewTabsInGroup ?? true;
+    }
+    if (reorganizeCheckbox) {
+      reorganizeCheckbox.checked = updatedConfig.reorganizeOnRuleChange ?? true;
+    }
+    renderRulesList();
   });
 
   // Render initial list

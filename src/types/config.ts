@@ -19,6 +19,7 @@ export interface ExtensionConfigV2 {
   };
   groupOrdering: 'manual' | 'alphabetical';
   reorganizeOnRuleChange: boolean;
+  keepNewTabsInGroup: boolean;
   collapsePaused: boolean;
 }
 
@@ -64,6 +65,9 @@ export interface ExtensionConfig {
 
   /** Whether to re-organize existing tabs when rules change */
   reorganizeOnRuleChange?: boolean;
+
+  /** Whether to keep new empty tabs in the group they were created in until they navigate */
+  keepNewTabsInGroup?: boolean;
 
   /** Whether auto-collapsing is temporarily paused across all groups */
   collapsePaused?: boolean;

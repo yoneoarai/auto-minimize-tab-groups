@@ -36,7 +36,14 @@ async function refreshDisplay(): Promise<void> {
   const timeoutEl = document.getElementById('stat-timeout');
   if (timeoutEl) {
     timeoutEl.textContent = `${configManager.getTimeoutSeconds()}s`;
-    if (isPaused) {
+    if (!isEnabled) {
+      const space = document.createTextNode(' ');
+      const badge = document.createElement('span');
+      badge.className = 'off-badge';
+      badge.textContent = 'Off';
+      timeoutEl.appendChild(space);
+      timeoutEl.appendChild(badge);
+    } else if (isPaused) {
       const space = document.createTextNode(' ');
       const badge = document.createElement('span');
       badge.className = 'paused-badge';
@@ -77,12 +84,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const openSettingsBtn = document.getElementById('open-settings-btn');
   if (openSettingsBtn) {
-    openSettingsBtn.addEventListener('click', () => {
+    openSettingsBtn.addEventListener('click', async () => {
       try {
-        if (typeof chrome !== 'undefined' && chrome.runtime?.openOptionsPage) {
-          chrome.runtime.openOptionsPage();
-        } else if (typeof (globalThis as any).browser !== 'undefined' && (globalThis as any).browser.runtime?.openOptionsPage) {
-          (globalThis as any).browser.runtime.openOptionsPage();
+        if (browserAdapter.openOptionsPage) {
+          await browserAdapter.openOptionsPage();
         } else {
           window.open('options.html');
         }
